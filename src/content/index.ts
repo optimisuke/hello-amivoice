@@ -1,7 +1,7 @@
 import type { ContentMessage } from "../shared/messages";
 
 chrome.runtime.onMessage.addListener((message: ContentMessage, _sender, sendResponse) => {
-  if (message.type !== "INSERT_EMOTION_TEXT") {
+  if (message.type !== "INSERT_EMOTION_TEXT" && message.type !== "REPLACE_EMOTION_TEXT") {
     return;
   }
 
@@ -12,7 +12,11 @@ chrome.runtime.onMessage.addListener((message: ContentMessage, _sender, sendResp
     return;
   }
 
-  insertText(input, message.payload.text);
+  if (message.type === "REPLACE_EMOTION_TEXT") {
+    replaceText(input, message.payload.text);
+  } else {
+    insertText(input, message.payload.text);
+  }
   sendResponse({ ok: true });
 });
 
@@ -87,6 +91,21 @@ function insertText(element: HTMLElement, text: string): void {
   }
 
   element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+}
+
+function replaceText(element: HTMLElement, text: string): void {
+  element.focus();
+
+  if (element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement) {
+    element.value = text;
+    element.setSelectionRange(text.length, text.length);
+    element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText", data: text }));
+    return;
+  }
+
+  element.textContent = text;
+  moveCursorToEnd(element);
+  element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText", data: text }));
 }
 
 function moveCursorToEnd(element: HTMLElement): void {

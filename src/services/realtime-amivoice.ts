@@ -67,12 +67,12 @@ export class AmiVoiceRealtimeSession {
     });
   }
 
-  async sendAudio(blob: Blob): Promise<void> {
+  sendPcmAudio(pcm: ArrayBuffer): void {
     if (!this.socket || !this.ready || this.closed) {
       return;
     }
 
-    const audio = new Uint8Array(await blob.arrayBuffer());
+    const audio = new Uint8Array(pcm);
     const packet = new Uint8Array(audio.length + 1);
     packet[0] = "p".charCodeAt(0);
     packet.set(audio, 1);

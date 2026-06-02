@@ -5,7 +5,8 @@ Chrome Extension (Manifest V3) for inserting AmiVoice transcription with an emot
 ## Features
 
 - Records microphone audio with `getUserMedia` and `MediaRecorder`
-- Records browser microphone input as 16 kHz mono PCM WAV
+- Streams 16 kHz mono PCM audio to AmiVoice WebSocket for realtime transcription
+- Records the same microphone input as 16 kHz mono PCM WAV
 - Sends the completed recording to AmiVoice async HTTP v1 with `sentimentAnalysis=True`
 - Inserts the final transcript with one representative emotion label
 - Selects a representative emotion label
@@ -35,7 +36,7 @@ Then load `dist/` in Chrome:
 6. Click Start Recording in the dedicated recorder tab
 7. Allow microphone access when Chrome asks
 8. Speak
-9. Watch finalized sentences update with emotion labels in the recorder preview
+9. Watch realtime transcription update in the recorder preview
 10. Click Stop Recording
 11. Review the inserted text before sending
 
@@ -49,7 +50,7 @@ Example inserted text:
 
 ## Notes
 
-Sentiment analysis uses AmiVoice async HTTP v1 because AmiVoice documents sentiment analysis as available on the async interface and not on async v2 yet. Browser microphone input is encoded as 16 kHz mono PCM WAV before upload because this matches the format used by the verified local sample. The request uses:
+Realtime transcription uses AmiVoice WebSocket with 16 kHz mono PCM chunks. Sentiment analysis uses AmiVoice async HTTP v1 because AmiVoice documents sentiment analysis as available on the async interface and not on async v2 yet. Browser microphone input is encoded as 16 kHz mono PCM WAV before async upload because this matches the format used by the verified local sample. The request uses:
 
 ```text
 grammarFileNames=-a-general sentimentAnalysis=True loggingOptOut=True

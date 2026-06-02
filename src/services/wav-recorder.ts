@@ -5,6 +5,8 @@ export type WavRecording = {
   rms: number;
 };
 
+export type PcmChunkHandler = (chunk: ArrayBuffer) => void;
+
 export class WavRecorder {
   private audioContext: AudioContext | null = null;
   private processor: ScriptProcessorNode | null = null;
@@ -12,6 +14,11 @@ export class WavRecorder {
   private stream: MediaStream | null = null;
   private chunks: Float32Array[] = [];
   private startedAt = 0;
+  private readonly onPcmChunk?: PcmChunkHandler;
+
+  constructor(onPcmChunk?: PcmChunkHandler) {
+    this.onPcmChunk = onPcmChunk;
+  }
 
   async start(): Promise<void> {
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -24,6 +31,11 @@ export class WavRecorder {
     this.processor.onaudioprocess = (event) => {
       const input = event.inputBuffer.getChannelData(0);
       this.chunks.push(new Float32Array(input));
+      this.onPcmChunk?.(
+        encodePcm16(
+          normalizeSamples(resampleTo16k(input, this.audioContext?.sampleRate ?? 48000))
+        )
+      );
     };
 
     this.source.connect(this.processor);
@@ -105,7 +117,7 @@ function measureLevels(samples: Float32Array): { peak: number; rms: number } {
   };
 }
 
-function normalizeSamples(samples: Float32Array, peak: number): Float32Array {
+function normalizeSamples(samples: Float32Array, peak = measureLevels(samples).peak): Float32Array {
   if (peak <= 0) {
     return samples;
   }
@@ -119,6 +131,20 @@ function normalizeSamples(samples: Float32Array, peak: number): Float32Array {
   }
 
   return normalized;
+}
+
+function encodePcm16(samples: Float32Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(samples.length * 2);
+  const view = new DataView(buffer);
+  let offset = 0;
+
+  for (const sample of samples) {
+    const clamped = Math.max(-1, Math.min(1, sample));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+
+  return buffer;
 }
 
 function encodeWav(samples: Float32Array, sampleRate: number): Blob {

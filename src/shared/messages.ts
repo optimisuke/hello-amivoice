@@ -12,4 +12,11 @@ export type InsertEmotionTextMessage = {
   };
 };
 
-export type ContentMessage = InsertEmotionTextMessage;
+export type ReplaceEmotionTextMessage = {
+  type: "REPLACE_EMOTION_TEXT";
+  payload: {
+    text: string;
+  };
+};
+
+export type ContentMessage = InsertEmotionTextMessage | ReplaceEmotionTextMessage;

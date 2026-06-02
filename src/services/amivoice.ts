@@ -38,12 +38,15 @@ export type AmiVoiceRecognitionResult = {
 const ASYNC_V1_RECOGNITIONS_URL =
   "https://acp-api-async.amivoice.com/v1/recognitions";
 
-const POLL_INTERVAL_MS = 2500;
-const MAX_POLL_ATTEMPTS = 48;
+const POLL_INTERVAL_MS = 10000;
+const MAX_POLL_ATTEMPTS = 60;
+
+export type AmiVoiceRecognitionStatus = NonNullable<AmiVoiceRecognitionResult["status"]>;
 
 export async function recognizeWithSentiment(
   audio: Blob,
-  apiKey: string
+  apiKey: string,
+  onStatus?: (status: AmiVoiceRecognitionStatus, attempt: number) => void
 ): Promise<AmiVoiceRecognitionResult> {
   const formData = new FormData();
   formData.set(
@@ -78,6 +81,10 @@ export async function recognizeWithSentiment(
 
     if (!resultResponse.ok) {
       throw new Error(result.message || "Failed to fetch AmiVoice result.");
+    }
+
+    if (result.status) {
+      onStatus?.(result.status, attempt + 1);
     }
 
     if (result.status === "completed") {
