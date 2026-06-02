@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "AmiVoice Emotion Input",
+  "description": "Insert AmiVoice transcription with an emotion label into ChatGPT and Claude.",
+  "version": "0.1.0",
+  "action": {
+    "default_popup": "src/popup/index.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["activeTab", "storage"],
+  "host_permissions": [
+    "https://acp-api-async.amivoice.com/*",
+    "https://chatgpt.com/*",
+    "https://claude.ai/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src https://acp-api-async.amivoice.com wss://acp-api.amivoice.com"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://chatgpt.com/*", "https://claude.ai/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

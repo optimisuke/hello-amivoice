@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AmiVoice Emotion Recorder</title>
+  </head>
+  <body>
+    <main class="recorder">
+      <header>
+        <h1>AmiVoice Emotion Recorder</h1>
+        <p id="targetText">Target tab: detecting...</p>
+      </header>
+
+      <div class="actions">
+        <button id="startButton" type="button">Start Recording</button>
+        <button id="stopButton" type="button" disabled>Stop Recording</button>
+        <button id="downloadButton" type="button" disabled>Download WAV</button>
+      </div>
+
+      <p id="statusText" class="status">Ready</p>
+      <output id="transcriptPreview" class="preview" aria-live="polite"></output>
+      <p id="errorText" class="error" hidden></p>
+    </main>
+    <script type="module" src="./index.ts"></script>
+  </body>
+</html>

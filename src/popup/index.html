@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AmiVoice Emotion Input</title>
+  </head>
+  <body>
+    <main class="popup">
+      <h1>AmiVoice Emotion Input</h1>
+
+      <label class="field">
+        API Key
+        <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AmiVoice API key" />
+      </label>
+
+      <div class="actions">
+        <button id="startButton" type="button">Open Recorder</button>
+        <button id="stopButton" type="button" disabled>Stop Recording</button>
+      </div>
+
+      <p id="statusText" class="status">Ready</p>
+      <output id="transcriptPreview" class="preview" aria-live="polite"></output>
+      <p id="errorText" class="error" hidden></p>
+    </main>
+    <script type="module" src="./index.ts"></script>
+  </body>
+</html>
