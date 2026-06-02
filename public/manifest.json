@@ -25,5 +25,11 @@
       "js": ["content.js"],
       "run_at": "document_idle"
     }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["pcm-recorder-worklet.js"],
+      "matches": ["https://chatgpt.com/*", "https://claude.ai/*"]
+    }
   ]
 }

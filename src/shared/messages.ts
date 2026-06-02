@@ -19,4 +19,11 @@ export type ReplaceEmotionTextMessage = {
   };
 };
 
-export type ContentMessage = InsertEmotionTextMessage | ReplaceEmotionTextMessage;
+export type ToggleOverlayMessage = {
+  type: "TOGGLE_RECORDER_OVERLAY";
+};
+
+export type ContentMessage =
+  | InsertEmotionTextMessage
+  | ReplaceEmotionTextMessage
+  | ToggleOverlayMessage;

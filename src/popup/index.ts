@@ -10,11 +10,11 @@ const errorText = getElement<HTMLParagraphElement>("errorText");
 void loadApiKey();
 
 stopButton.hidden = true;
-transcriptPreview.value = "Recorder opens in a dedicated tab for microphone permission.";
+transcriptPreview.value = "Recorder appears on the current ChatGPT or Claude page.";
 
 startButton.addEventListener("click", () => {
-  void openRecorder().catch((error: unknown) => {
-    setError(error instanceof Error ? error.message : "Failed to open recorder.");
+  void toggleRecorder().catch((error: unknown) => {
+    setError(error instanceof Error ? error.message : "Failed to toggle recorder.");
   });
 });
 
@@ -22,7 +22,7 @@ apiKeyInput.addEventListener("change", () => {
   void chrome.storage.local.set({ amivoiceApiKey: apiKeyInput.value.trim() });
 });
 
-async function openRecorder(): Promise<void> {
+async function toggleRecorder(): Promise<void> {
   clearError();
 
   const apiKey = apiKeyInput.value.trim();
@@ -34,13 +34,33 @@ async function openRecorder(): Promise<void> {
   await chrome.storage.local.set({ amivoiceApiKey: apiKey });
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const targetTabId = tab.id ? String(tab.id) : "";
-  const recorderUrl = chrome.runtime.getURL(
-    `src/recorder/index.html?targetTabId=${encodeURIComponent(targetTabId)}`
-  );
+  if (!tab.id) {
+    throw new Error("Active tab was not found.");
+  }
 
-  await chrome.tabs.create({ url: recorderUrl });
-  statusText.textContent = "Recorder opened";
+  await sendMessageWithContentScriptRetry(tab.id, { type: "TOGGLE_RECORDER_OVERLAY" });
+  statusText.textContent = "Recorder toggled";
+  window.close();
+}
+
+async function sendMessageWithContentScriptRetry(
+  tabId: number,
+  message: { type: "TOGGLE_RECORDER_OVERLAY" }
+): Promise<void> {
+  try {
+    await chrome.tabs.sendMessage(tabId, message);
+    return;
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes("Receiving end does not exist")) {
+      throw error;
+    }
+
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ["content.js"]
+    });
+    await chrome.tabs.sendMessage(tabId, message);
+  }
 }
 
 async function loadApiKey(): Promise<void> {

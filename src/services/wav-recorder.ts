@@ -40,10 +40,18 @@ export class WavRecorder {
       return false;
     }
 
+    let moduleObjectUrl: string | null = null;
+
     try {
-      await this.audioContext.audioWorklet.addModule(
-        chrome.runtime.getURL("pcm-recorder-worklet.js")
-      );
+      try {
+        await this.audioContext.audioWorklet.addModule(
+          chrome.runtime.getURL("pcm-recorder-worklet.js")
+        );
+      } catch {
+        moduleObjectUrl = await createWorkletObjectUrl();
+        await this.audioContext.audioWorklet.addModule(moduleObjectUrl);
+      }
+
       this.workletNode = new AudioWorkletNode(
         this.audioContext,
         "pcm-recorder-processor",
@@ -69,10 +77,14 @@ export class WavRecorder {
       this.workletNode.connect(this.audioContext.destination);
       return true;
     } catch (error) {
-      console.warn("AudioWorklet unavailable, falling back to ScriptProcessor.", error);
+      console.warn("AudioWorklet unavailable; using legacy recorder fallback.", error);
       this.workletNode?.disconnect();
       this.workletNode = null;
       return false;
+    } finally {
+      if (moduleObjectUrl) {
+        URL.revokeObjectURL(moduleObjectUrl);
+      }
     }
   }
 
@@ -237,4 +249,15 @@ function writeString(view: DataView, offset: number, value: string): void {
   for (let i = 0; i < value.length; i += 1) {
     view.setUint8(offset + i, value.charCodeAt(i));
   }
+}
+
+async function createWorkletObjectUrl(): Promise<string> {
+  const response = await fetch(chrome.runtime.getURL("pcm-recorder-worklet.js"));
+  if (!response.ok) {
+    throw new Error("Failed to load recorder worklet.");
+  }
+
+  const source = await response.text();
+  const blob = new Blob([source], { type: "text/javascript" });
+  return URL.createObjectURL(blob);
 }
