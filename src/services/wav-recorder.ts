@@ -10,6 +10,7 @@ export type PcmChunkHandler = (chunk: ArrayBuffer) => void;
 export class WavRecorder {
   private audioContext: AudioContext | null = null;
   private processor: ScriptProcessorNode | null = null;
+  private workletNode: AudioWorkletNode | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
   private stream: MediaStream | null = null;
   private chunks: Float32Array[] = [];
@@ -24,10 +25,63 @@ export class WavRecorder {
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     this.audioContext = new AudioContext();
     this.source = this.audioContext.createMediaStreamSource(this.stream);
-    this.processor = this.audioContext.createScriptProcessor(4096, 1, 1);
     this.chunks = [];
     this.startedAt = Date.now();
 
+    if (await this.tryStartAudioWorklet()) {
+      return;
+    }
+
+    this.startScriptProcessorFallback();
+  }
+
+  private async tryStartAudioWorklet(): Promise<boolean> {
+    if (!this.audioContext?.audioWorklet || !this.source) {
+      return false;
+    }
+
+    try {
+      await this.audioContext.audioWorklet.addModule(
+        chrome.runtime.getURL("pcm-recorder-worklet.js")
+      );
+      this.workletNode = new AudioWorkletNode(
+        this.audioContext,
+        "pcm-recorder-processor",
+        {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          outputChannelCount: [1]
+        }
+      );
+      this.workletNode.port.onmessage = (event: MessageEvent<Float32Array>) => {
+        const input = event.data;
+        this.chunks.push(new Float32Array(input));
+        this.onPcmChunk?.(
+          encodePcm16(
+            normalizeSamples(
+              resampleTo16k(input, this.audioContext?.sampleRate ?? 48000)
+            )
+          )
+        );
+      };
+
+      this.source.connect(this.workletNode);
+      this.workletNode.connect(this.audioContext.destination);
+      return true;
+    } catch (error) {
+      console.warn("AudioWorklet unavailable, falling back to ScriptProcessor.", error);
+      this.workletNode?.disconnect();
+      this.workletNode = null;
+      return false;
+    }
+  }
+
+  private startScriptProcessorFallback(): void {
+    if (!this.audioContext || !this.source) {
+      throw new Error("Audio context was not initialized.");
+    }
+
+    this.processor = this.audioContext.createScriptProcessor(4096, 1, 1);
     this.processor.onaudioprocess = (event) => {
       const input = event.inputBuffer.getChannelData(0);
       this.chunks.push(new Float32Array(input));
@@ -47,6 +101,7 @@ export class WavRecorder {
     const sourceSampleRate = this.audioContext?.sampleRate ?? 48000;
 
     this.processor?.disconnect();
+    this.workletNode?.disconnect();
     this.source?.disconnect();
     this.stream?.getTracks().forEach((track) => track.stop());
     await this.audioContext?.close();
@@ -59,6 +114,7 @@ export class WavRecorder {
 
     this.audioContext = null;
     this.processor = null;
+    this.workletNode = null;
     this.source = null;
     this.stream = null;
     this.chunks = [];
